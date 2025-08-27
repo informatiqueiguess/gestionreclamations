@@ -1,0 +1,1075 @@
+ <!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des Réclamations</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',
+                        secondary: '#10B981',
+                        danger: '#EF4444',
+                        warning: '#F59E0B'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        .sidebar-item:hover {
+            background-color: rgba(59, 130, 246, 0.1);
+        }
+        
+        .sidebar-item.active {
+            background-color: rgba(59, 130, 246, 0.2);
+            border-right: 4px solid #3B82F6;
+        }
+        
+        .stat-card {
+            transition: all 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .table-row:hover {
+            background-color: #F9FAFB;
+        }
+        
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .status-non-resolu {
+            background-color: #FEE2E2;
+            color: #EF4444;
+        }
+        
+        .status-en-cours {
+            background-color: #FEF3C7;
+            color: #F59E0B;
+        }
+        
+        .status-resolu {
+            background-color: #D1FAE5;
+            color: #10B981;
+        }
+        
+        .mobile-menu {
+            transition: all 0.3s ease;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-50">
+    <!-- Login Page -->
+    <!-- Login Page - CORRECTED STRUCTURE -->
+<div id="login-page" class="min-h-screen flex flex-col items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    
+    <!-- 1. The Logo (Now it's a direct child of the flex container) -->
+    <div class="mb-6">
+        <img src="/images/3-removebg.png" alt="El Machia Logo" class="w-48 h-auto">
+    </div>
+
+    <!-- 2. The Form Box (The white container for the form fields) -->
+    <div class="max-w-md w-full space-y-8 bg-white p-10 rounded-xl shadow-lg">
+        <div>
+            <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">
+                Connexion
+            </h2>
+            <p class="mt-2 text-center text-sm text-gray-600">
+                Accédez à votre espace de gestion des réclamations
+            </p>
+        </div>
+        <form class="mt-8 space-y-6" id="login-form">
+            <!-- ... your form fields (username, password, etc.) remain here ... -->
+            
+            <div class="rounded-md shadow-sm -space-y-px">
+                <div>
+                    <label for="username" class="sr-only">Nom d'utilisateur</label>
+                    <input id="username" name="username" type="text" required class="appearance-none rounded-none relative block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-primary focus:border-primary focus:z-10 sm:text-sm" placeholder="Nom d'utilisateur">
+                </div>
+                <div>
+                    <label for="password" class="sr-only">Mot de passe</label>
+                    <input id="password" name="password" type="password" required class="appearance-none rounded-none relative block w-full px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-primary focus:border-primary focus:z-10 sm:text-sm" placeholder="Mot de passe">
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                    <input id="remember-me" name="remember-me" type="checkbox" class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded">
+                    <label for="remember-me" class="ml-2 block text-sm text-gray-900">
+                        Se souvenir de moi
+                    </label>
+                </div>
+
+                <div class="text-sm">
+                    <a href="#" class="font-medium text-primary hover:text-blue-500">
+                        Mot de passe oublié?
+                    </a>
+                </div>
+            </div>
+
+            <div>
+                <button type="submit" class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-primary hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors">
+                    <span class="absolute left-0 inset-y-0 flex items-center pl-3">
+                        <i class="fas fa-sign-in-alt"></i>
+                    </span>
+                    Se connecter
+                </button>
+            </div>
+            
+            <div id="login-error" class="hidden bg-red-50 p-3 rounded-md text-red-700 text-sm mt-4">
+                <i class="fas fa-exclamation-circle mr-2"></i>
+                <span id="error-message"></span>
+            </div>
+        </form>
+    </div>
+</div>
+    <!-- Main App Container (Hidden Initially) -->
+    <div id="app-container" class="hidden">
+        <!-- Top Navigation -->
+        <nav class="bg-white shadow-md">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between h-16">
+                    <div class="flex items-center">
+                        <div class="hidden md:ml-6 md:flex md:space-x-8">
+                            <!-- Navigation items for larger screens if needed -->
+                        </div>
+                    </div>
+                    <div class="hidden md:ml-6 md:flex md:items-center">
+                        <div class="ml-3 relative">
+                            <div>
+                                <button id="user-menu-button" class="max-w-xs flex items-center text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
+                                    <div class="h-8 w-8 rounded-full bg-primary flex items-center justify-center text-white font-semibold">
+                                        <span id="user-initials">AM</span>
+                                    </div>
+                                    <span class="ml-2 text-gray-700 font-medium" id="username-display">Admin</span>
+                                    <i class="fas fa-chevron-down ml-1 text-gray-400"></i>
+                                </button>
+                            </div>
+                            
+                            <div id="user-menu" class="origin-top-right absolute right-0 mt-2 w-48 rounded-md shadow-lg py-1 bg-white ring-1 ring-black ring-opacity-5 focus:outline-none hidden">
+                                <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" onclick="logout()">
+                                    <i class="fas fa-sign-out-alt mr-2"></i>Déconnexion
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="-mr-2 flex items-center md:hidden">
+                        <button id="mobile-menu-button" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary">
+                            <i class="fas fa-bars"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Mobile menu, show/hide based on menu state -->
+            <div id="mobile-menu" class="mobile-menu md:hidden hidden">
+                <div class="pt-4 pb-3 border-t border-gray-200">
+                    <div class="flex items-center px-4">
+                        <div class="flex-shrink-0">
+                            <div class="h-10 w-10 rounded-full bg-primary flex items-center justify-center text-white font-semibold">
+                                <span>AM</span>
+                            </div>
+                        </div>
+                        <div class="ml-3">
+                            <div class="text-base font-medium text-gray-800">Admin</div>
+                            <div class="text-sm font-medium text-gray-500">admin@example.com</div>
+                        </div>
+                    </div>
+                    <div class="mt-3 space-y-1">
+                        <a href="#" class="block px-4 py-2 text-base font-medium text-gray-500 hover:text-gray-800 hover:bg-gray-100" onclick="loadPage('dashboard')">
+                            <i class="fas fa-tachometer-alt mr-2"></i>Dashboard
+                        </a>
+                        <a href="#" class="block px-4 py-2 text-base font-medium text-gray-500 hover:text-gray-800 hover:bg-gray-100" onclick="loadPage('new-reclamation')">
+                            <i class="fas fa-plus-circle mr-2"></i>Nouvelle Réclamation
+                        </a>
+                        <a href="#" class="block px-4 py-2 text-base font-medium text-gray-500 hover:text-gray-800 hover:bg-gray-100" onclick="loadPage('reclamation-list')">
+                            <i class="fas fa-list mr-2"></i>Liste des Réclamations
+                        </a>
+                        <a href="#" class="block px-4 py-2 text-base font-medium text-gray-500 hover:text-gray-800 hover:bg-gray-100" onclick="loadPage('stats')">
+                            <i class="fas fa-chart-bar mr-2"></i>Statistiques
+                        <a href="#" class="block px-4 py-2 text-base font-medium text-gray-500 hover:text-gray-800 hover:bg-gray-100" onclick="logout()">
+                            <i class="fas fa-sign-out-alt mr-2"></i>Déconnexion
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="flex">
+            <!-- Sidebar for desktop -->
+            <div class="hidden md:flex md:w-64 md:flex-col">
+                <div class="flex flex-col flex-grow border-r border-gray-200 bg-white overflow-y-auto">
+    
+    <!-- 1. PASTE THE LOGO HERE AND WRAP IT -->
+    <div class="flex justify-center items-center h-24 flex-shrink-0 px-4">
+        <img src="/images/3-removebg.png" alt="El Machia Logo" class="h-20 w-auto">
+    </div>
+                    <div class="flex items-center flex-shrink-0 px-4">
+                        <div class="flex-grow">
+                            <h2 class="text-lg font-semibold text-gray-900">Menu Principal</h2>
+                            <p class="text-sm text-gray-500 mt-1" id="sidebar-username">Administrateur</p>
+                        </div>
+                    </div>
+                    <div class="mt-5 flex-grow flex flex-col">
+                        <nav class="flex-1 px-2 bg-white space-y-1">
+                            <a href="#" id="dashboard-nav" class="sidebar-item active group flex items-center px-2 py-3 text-sm font-medium rounded-md text-gray-900" onclick="loadPage('dashboard')">
+                                <i class="fas fa-tachometer-alt mr-3 text-gray-400 group-hover:text-gray-500"></i>
+                                Dashboard
+                            </a>
+                            <a href="#" id="new-reclamation-nav" class="sidebar-item group flex items-center px-2 py-3 text-sm font-medium rounded-md text-gray-600 hover:text-gray-900" onclick="loadPage('new-reclamation')">
+                                <i class="fas fa-plus-circle mr-3 text-gray-400 group-hover:text-gray-500"></i>
+                                Nouvelle Réclamation
+                            </a>
+                            <a href="#" id="reclamation-list-nav" class="sidebar-item group flex items-center px-2 py-3 text-sm font-medium rounded-md text-gray-600 hover:text-gray-900" onclick="loadPage('reclamation-list')">
+                                <i class="fas fa-list mr-3 text-gray-400 group-hover:text-gray-500"></i>
+                                Liste des Réclamations
+                            </a>
+                            <a href="#" id="stats-nav" class="sidebar-item group flex items-center px-2 py-3 text-sm font-medium rounded-md text-gray-600 hover:text-gray-900" onclick="loadPage('stats')">
+                                <i class="fas fa-chart-bar mr-3 text-gray-400 group-hover:text-gray-500"></i>
+                                Statistiques
+                            </a>
+                            <a href="#" class="sidebar-item group flex items-center px-2 py-3 text-sm font-medium rounded-md text-gray-600 hover:text-gray-900" onclick="logout()">
+                                <i class="fas fa-sign-out-alt mr-3 text-gray-400 group-hover:text-gray-500"></i>
+                                Déconnexion
+                            </a>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="flex flex-col w-0 flex-1 overflow-hidden">
+                <main class="flex-1 relative overflow-y-auto focus:outline-none p-6" id="main-content">
+                    <!-- Dashboard Content -->
+                    <div id="dashboard-page">
+                        <div class="py-6">
+                            <div class="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
+                                <h1 class="text-2xl font-semibold text-gray-900">Tableau de Bord</h1>
+                            </div>
+                            <div class="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
+                                <!-- Stats Section -->
+                                <div class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                                    <!-- Total Réclamations -->
+                                    <div class="stat-card bg-white overflow-hidden shadow rounded-lg">
+                                        <div class="p-5">
+                                            <div class="flex items-center">
+                                                <div class="flex-shrink-0">
+                                                    <div class="rounded-md p-3 bg-blue-100">
+                                                        <i class="fas fa-tag text-blue-600 text-xl"></i>
+                                                    </div>
+                                                </div>
+                                                <div class="ml-5 w-0 flex-1">
+                                                    <dl>
+                                                        <dt class="text-sm font-medium text-gray-500 truncate">
+                                                            Total Réclamations
+                                                        </dt>
+                                                        <dd>
+                                                        <div class="text-lg font-semibold text-gray-900" id="stat-total">142</div> <!-- ADD ID -->
+                                                        </dd>
+                                                    </dl>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Réclamations Résolues -->
+                                    <div class="stat-card bg-white overflow-hidden shadow rounded-lg">
+                                        <div class="p-5">
+                                            <div class="flex items-center">
+                                                <div class="flex-shrink-0">
+                                                    <div class="rounded-md p-3 bg-green-100">
+                                                        <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                                                    </div>
+                                                </div>
+                                                <div class="ml-5 w-0 flex-1">
+                                                    <dl>
+                                                        <dt class="text-sm font-medium text-gray-500 truncate">
+                                                            Réclamations Résolues
+                                                        </dt>
+                                                        <dd>
+                                                            <div class="text-lg font-semibold text-gray-900" id="stat-resolu">89</div> <!-- ADD ID -->
+                                                        </dd>
+                                                    </dl>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Réclamations en Cours -->
+                                    <div class="stat-card bg-white overflow-hidden shadow rounded-lg">
+                                        <div class="p-5">
+                                            <div class="flex items-center">
+                                                <div class="flex-shrink-0">
+                                                    <div class="rounded-md p-3 bg-yellow-100">
+                                                        <i class="fas fa-spinner text-yellow-600 text-xl"></i>
+                                                    </div>
+                                                </div>
+                                                <div class="ml-5 w-0 flex-1">
+                                                    <dl>
+                                                        <dt class="text-sm font-medium text-gray-500 truncate">
+                                                            En Cours
+                                                        </dt>
+                                                        <dd>
+                                                            <div class="text-lg font-semibold text-gray-900" id="stat-en-cours">32</div> <!-- ADD ID -->
+                                                        </dd>
+                                                    </dl>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Réclamations Non Résolues -->
+                                    <div class="stat-card bg-white overflow-hidden shadow rounded-lg">
+                                        <div class="p-5">
+                                            <div class="flex items-center">
+                                                <div class="flex-shrink-0">
+                                                    <div class="rounded-md p-3 bg-red-100">
+                                                        <i class="fas fa-exclamation-circle text-red-600 text-xl"></i>
+                                                    </div>
+                                                </div>
+                                                <div class="ml-5 w-0 flex-1">
+                                                    <dl>
+                                                        <dt class="text-sm font-medium text-gray-500 truncate">
+                                                            Non Résolues
+                                                        </dt>
+                                                        <dd>
+                                                            <div class="text-lg font-semibold text-gray-900" id="stat-non-resolu">21</div> <!-- ADD ID -->
+                                                        </dd>
+                                                    </dl>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Action Buttons -->
+                                <div class="mt-8 flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4">
+                                    <a href="#" onclick="loadPage('new-reclamation')" class="inline-flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-primary hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
+                                        <i class="fas fa-plus-circle mr-2"></i>Nouvelle Réclamation
+                                    </a>
+                                    <a href="#" onclick="loadPage('reclamation-list')" class="inline-flex items-center justify-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md shadow-sm text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
+                                        <i class="fas fa-list mr-2"></i>Voir Toutes les Réclamations
+                                    </a>
+                                </div>
+
+                                <!-- Recent Réclamations -->
+                                <div class="mt-8">
+                                    <h2 class="text-lg leading-6 font-medium text-gray-900 mb-4">Réclamations Récentes</h2>
+                                    <div class="shadow overflow-hidden border-b border-gray-200 sm:rounded-lg">
+                                        <table class="min-w-full divide-y divide-gray-200">
+                                            <thead class="bg-gray-50">
+                                                <tr>
+                                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                        ID
+                                                    </th>
+                                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                        Titre
+                                                    </th>
+                                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                        Client
+                                                    </th>
+                                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                        Statut
+                                                    </th>
+                                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                        Date
+                                                    </th>
+                                                </tr>
+                                            </thead>
+                                                </tr>
+                                            <tbody class="bg-white divide-y divide-gray-200" id="recent-reclamations-tbody"> <!-- ADD ID -->
+    <!-- Static rows will be replaced by JS -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- New Reclamation Form (Hidden Initially) -->
+                    <div id="new-reclamation-page" class="hidden">
+                        <div class="py-6">
+                            <div class="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
+                                <h1 class="text-2xl font-semibold text-gray-900">Nouvelle Réclamation</h1>
+                            </div>
+                            <div class="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
+                                <div class="mt-8 bg-white shadow overflow-hidden sm:rounded-lg">
+                                    <div class="px-4 py-5 sm:p-6">
+                                        <form id="reclamation-form">
+                                            <div class="grid grid-cols-6 gap-6">
+                                                <div class="col-span-6 sm:col-span-3">
+                                                    <label for="titre" class="block text-sm font-medium text-gray-700">Titre de la réclamation</label>
+                                                    <input type="text" name="titre" id="titre" class="mt-1 focus:ring-primary focus:border-primary block w-full shadow-sm sm:text-sm border-gray-300 rounded-md" required>
+                                                </div>
+
+                                                <div class="col-span-6 sm:col-span-3">
+                                                    <label for="nom" class="block text-sm font-medium text-gray-700">Nom du client</label>
+                                                    <input type="text" name="nom" id="nom" class="mt-1 focus:ring-primary focus:border-primary block w-full shadow-sm sm:text-sm border-gray-300 rounded-md" required>
+                                                </div>
+
+                                                <div class="col-span-6">
+                                                    <label for="adresse" class="block text-sm font-medium text-gray-700">Adresse du client</label>
+                                                    <input type="text" name="adresse" id="adresse" class="mt-1 focus:ring-primary focus:border-primary block w-full shadow-sm sm:text-sm border-gray-300 rounded-md" required>
+                                                </div>
+
+                                                <div class="col-span-6 sm:col-span-3">
+                                                    <label for="article" class="block text-sm font-medium text-gray-700">Article</label>
+                                                    <input type="text" name="article" id="article" class="mt-1 focus:ring-primary focus:border-primary block w-full shadow-sm sm:text-sm border-gray-300 rounded-md" required>
+                                                </div>
+
+                                                <div class="col-span-6 sm:col-span-3">
+                                                    <label for="statut" class="block text-sm font-medium text-gray-700">Statut</label>
+                                                    <select id="statut" name="statut" class="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-primary focus:border-primary sm:text-sm">
+                                                        <option value="Non résolu">Non résolu</option>
+                                                        <option value="En cours">En cours</option>
+                                                        <option value="Résolu">Résolu</option>
+                                                    </select>
+                                                </div>
+
+                                                <div class="col-span-6">
+                                                    <label for="probleme" class="block text-sm font-medium text-gray-700">Description du problème</label>
+                                                    <textarea id="probleme" name="probleme" rows="4" class="mt-1 focus:ring-primary focus:border-primary block w-full shadow-sm sm:text-sm border-gray-300 rounded-md" required></textarea>
+                                                </div>
+                                            </div>
+
+                                            <div class="px-4 py-3 bg-gray-50 text-right sm:px-6 mt-5">
+                                                <button type="submit" class="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-primary hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
+                                                    <i class="fas fa-save mr-2"></i>Enregistrer
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Reclamation List (Hidden Initially) -->
+                    <div id="reclamation-list-page" class="hidden">
+                        <div class="py-6">
+                            <div class="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
+                                <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+                                    <h1 class="text-2xl font-semibold text-gray-900">Liste des Réclamations</h1>
+                                    <div class="mt-4 md:mt-0 flex space-x-3">
+                                        <div class="relative rounded-md shadow-sm">
+                                            <input type="text" name="search" id="search" class="focus:ring-primary focus:border-primary block w-full pr-10 sm:text-sm border-gray-300 rounded-md" placeholder="Rechercher...">
+                                            <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                                                <i class="fas fa-search text-gray-400"></i>
+                                            </div>
+                                        </div>
+                                        <select id="filter-status" class="focus:ring-primary focus:border-primary block w-full sm:text-sm border-gray-300 rounded-md">
+                                            <option value="all">Tous les statuts</option>
+                                            <option value="Non résolu">Non résolu</option>
+                                            <option value="En cours">En cours</option>
+                                            <option value="Résolu">Résolu</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
+                                <div class="mt-8 flex flex-col">
+                                    <div class="-my-2 overflow-x-auto sm:-mx-6 lg:-mx-8">
+                                        <div class="py-2 align-middle inline-block min-w-full sm:px-6 lg:px-8">
+                                            <div class="shadow overflow-hidden border-b border-gray-200 sm:rounded-lg">
+                                                <table class="min-w-full divide-y divide-gray-200">
+                                                    <thead class="bg-gray-50">
+                                                        <tr>
+                                                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                                ID
+                                                            </th>
+                                                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                                Titre
+                                                            </th>
+                                                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                                Client
+                                                            </th>
+                                                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                                Article
+                                                            </th>
+                                                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                                Statut
+                                                            </th>
+                                                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                                Date
+                                                            </th>
+                                                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                                Actions
+                                                            </th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody class="bg-white divide-y divide-gray-200" id="reclamations-table-body">
+                                                        <!-- Data will be populated dynamically -->
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Statistics Page (Hidden Initially) -->
+                    <!-- STATISTICS PAGE - CORRECTED FULL LAYOUT -->
+<div id="stats-page" class="hidden">
+    <div class="py-6">
+        
+        <!-- This is the main content container that was missing -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
+            
+            <!-- Page Header -->
+            <h1 class="text-2xl font-semibold text-gray-900">Statistiques</h1>
+
+            <!-- This is the container for all your charts and stats boxes -->
+            <div class="mt-8">
+                
+                <!-- The Grid for the top two charts -->
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+
+                    <!-- Chart 1: The Pie Chart -->
+                    <div class="bg-white overflow-hidden shadow rounded-lg">
+                        <div class="px-4 py-5 sm:p-6">
+                            <h3 class="text-lg leading-6 font-medium text-gray-900">Répartition des Réclamations</h3>
+                            <div class="mt-5 h-80 flex items-center justify-center">
+                                <canvas id="statusPieChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chart 2: The Bar Chart -->
+                    <div class="bg-white overflow-hidden shadow rounded-lg">
+                        <div class="px-4 py-5 sm:p-6">
+                            <h3 class="text-lg leading-6 font-medium text-gray-900">Réclamations par Mois</h3>
+                            <div class="mt-5 h-80">
+                                 <canvas id="monthlyBarChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Container for the "Details" boxes below the charts -->
+                <div class="mt-8 bg-white shadow overflow-hidden sm:rounded-lg">
+                    <div class="px-4 py-5 sm:p-6">
+                        <h3 class="text-lg leading-6 font-medium text-gray-900">Détails des Réclamations</h3>
+                        <div class="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
+                            <div class="bg-gray-50 p-4 rounded-lg">
+                                <h4 class="text-sm font-medium text-gray-500">Temps moyen de résolution</h4>
+                                <p class="mt-1 text-2xl font-semibold text-gray-900" id="stat-avg-resolution">3.2 <span class="text-sm font-normal">jours</span></p>
+                            </div>
+                            <div class="bg-gray-50 p-4 rounded-lg">
+                                <h4 class="text-sm font-medium text-gray-500">Réclamations ce mois</h4>
+                                <p class="mt-1 text-2xl font-semibold text-gray-900" id="stat-this-month">24</p>
+</div>
+                            </div>
+                            <div class="bg-gray-50 p-4 rounded-lg">
+                                <h4 class="text-sm font-medium text-gray-500">Taux de satisfaction</h4>
+                                <p class="mt-1 text-2xl font-semibold text-gray-900" id="stat-satisfaction">87<span class="text-sm font-normal">%</span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div> <!-- End of charts/stats container -->
+        </div> <!-- End of main content container -->
+    </div>
+</div>
+
+    <!-- Edit Reclamation Modal (Hidden Initially) -->
+    <div id="edit-modal" class="fixed z-10 inset-0 overflow-y-auto hidden">
+        <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+            <div class="fixed inset-0 transition-opacity" aria-hidden="true">
+                <div class="absolute inset-0 bg-gray-500 opacity-75"></div>
+            </div>
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+            <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                    <h3 class="text-lg leading-6 font-medium text-gray-900 mb-4" id="modal-title">Modifier la Réclamation</h3>
+                    <form id="edit-form">
+                        <input type="hidden" id="edit-id">
+                        <div class="mb-4">
+                            <label for="edit-titre" class="block text-sm font-medium text-gray-700">Titre</label>
+                            <input type="text" id="edit-titre" class="mt-1 focus:ring-primary focus:border-primary block w-full shadow-sm sm:text-sm border-gray-300 rounded-md">
+                        </div>
+                        <div class="mb-4">
+                            <label for="edit-nom" class="block text-sm font-medium text-gray-700">Nom du client</label>
+                            <input type="text" id="edit-nom" class="mt-1 focus:ring-primary focus:border-primary block w-full shadow-sm sm:text-sm border-gray-300 rounded-md">
+                        </div>
+                        <div class="mb-4">
+                            <label for="edit-adresse" class="block text-sm font-medium text-gray-700">Adresse</label>
+                            <input type="text" id="edit-adresse" class="mt-1 focus:ring-primary focus:border-primary block w-full shadow-sm sm:text-sm border-gray-300 rounded-md">
+                        </div>
+                        <div class="mb-4">
+                            <label for="edit-article" class="block text-sm font-medium text-gray-700">Article</label>
+                            <input type="text" id="edit-article" class="mt-1 focus:ring-primary focus:border-primary block w-full shadow-sm sm:text-sm border-gray-300 rounded-md">
+                        </div>
+                        <div class="mb-4">
+                            <label for="edit-statut" class="block text-sm font-medium text-gray-700">Statut</label>
+                            <select id="edit-statut" class="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-primary focus:border-primary sm:text-sm">
+                                <option value="Non résolu">Non résolu</option>
+                                <option value="En cours">En cours</option>
+                                <option value="Résolu">Résolu</option>
+                            </select>
+                        </div>
+                        <div class="mb-4">
+                            <label for="edit-probleme" class="block text-sm font-medium text-gray-700">Problème</label>
+                            <textarea id="edit-probleme" rows="4" class="mt-1 focus:ring-primary focus:border-primary block w-full shadow-sm sm:text-sm border-gray-300 rounded-md"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                    <button type="button" id="modal-save" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-primary text-base font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary sm:ml-3 sm:w-auto sm:text-sm">
+                        Enregistrer
+                    </button>
+                    <button type="button" id="modal-cancel" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                        Annuler
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal (Hidden Initially) -->
+    <div id="delete-modal" class="fixed z-10 inset-0 overflow-y-auto hidden">
+        <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+            <div class="fixed inset-0 transition-opacity" aria-hidden="true">
+                <div class="absolute inset-0 bg-gray-500 opacity-75"></div>
+            </div>
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+            <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                    <div class="sm:flex sm:items-start">
+                        <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-red-100 sm:mx-0 sm:h-10 sm:w-10">
+                            <i class="fas fa-exclamation-triangle text-red-600"></i>
+                        </div>
+                        <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
+                            <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">Confirmation de suppression</h3>
+                            <div class="mt-2">
+                                <p class="text-sm text-gray-500">Êtes-vous sûr de vouloir supprimer cette réclamation? Cette action est irréversible.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                    <button type="button" id="delete-confirm" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 sm:ml-3 sm:w-auto sm:text-sm">
+                        Supprimer
+                    </button>
+                    <button type="button" id="delete-cancel" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                        Annuler
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+<script>
+    // --- GLOBAL VARIABLES ---
+    let allReclamations = [];
+    let currentUser = null;
+    let reclamationToDelete = null;
+    let statusPieChart = null;
+    let monthlyBarChart = null;
+
+    // --- DOM ELEMENTS ---
+    const loginPage = document.getElementById('login-page');
+    const appContainer = document.getElementById('app-container');
+    const loginForm = document.getElementById('login-form');
+    const loginError = document.getElementById('login-error');
+    const errorMessage = document.getElementById('error-message');
+    const userMenuButton = document.getElementById('user-menu-button');
+    const userMenu = document.getElementById('user-menu');
+    const mobileMenuButton = document.getElementById('mobile-menu-button');
+    const mobileMenu = document.getElementById('mobile-menu');
+    const sidebarItems = document.querySelectorAll('.sidebar-item');
+    const reclamationForm = document.getElementById('reclamation-form');
+    const reclamationTableBody = document.getElementById('reclamations-table-body');
+    const recentReclamationsTbody = document.getElementById('recent-reclamations-tbody');
+    const editModal = document.getElementById('edit-modal');
+    const deleteModal = document.getElementById('delete-modal');
+    const searchInput = document.getElementById('search');
+    const filterStatus = document.getElementById('filter-status');
+
+    // --- EVENT LISTENERS ---
+    document.addEventListener('DOMContentLoaded', function() {
+        loginForm.addEventListener('submit', handleLogin);
+        userMenuButton.addEventListener('click', toggleUserMenu);
+        mobileMenuButton.addEventListener('click', toggleMobileMenu);
+        window.addEventListener('click', function(event) {
+            if (event.target === editModal) closeEditModal();
+            if (event.target === deleteModal) closeDeleteModal();
+            if (!userMenuButton.contains(event.target) && !userMenu.contains(event.target)) {
+                userMenu.classList.add('hidden');
+            }
+        });
+        if (reclamationForm) reclamationForm.addEventListener('submit', handleNewReclamation);
+        document.getElementById('modal-save').addEventListener('click', saveReclamationChanges);
+        document.getElementById('modal-cancel').addEventListener('click', closeEditModal);
+        document.getElementById('delete-confirm').addEventListener('click', confirmDelete);
+        document.getElementById('delete-cancel').addEventListener('click', closeDeleteModal);
+        if (searchInput) searchInput.addEventListener('input', renderReclamationsTable);
+        if (filterStatus) filterStatus.addEventListener('change', renderReclamationsTable);
+    });
+
+    // --- ASYNC API FUNCTIONS ---
+    async function fetchAllReclamations() {
+        try {
+            const response = await fetch('/api/reclamations');
+            if (!response.ok) throw new Error('Could not fetch data.');
+            allReclamations = await response.json();
+            updateDynamicData();
+        } catch (error) {
+            console.error("Fetch Error:", error);
+            if(reclamationTableBody) reclamationTableBody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-red-500">${error.message}. Is the server running?</td></tr>`;
+        }
+    }
+
+    async function handleLogin(e) {
+        e.preventDefault();
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        try {
+            const response = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.message);
+            }
+            currentUser = await response.json();
+            showApp();
+        } catch (error) {
+            showLoginError(error.message);
+        }
+    }
+
+    async function handleNewReclamation(e) {
+        e.preventDefault();
+        const newReclamation = {
+            titre: document.getElementById('titre').value,
+            nom: document.getElementById('nom').value,
+            adresse: document.getElementById('adresse').value,
+            article: document.getElementById('article').value,
+            probleme: document.getElementById('probleme').value,
+            statut: document.getElementById('statut').value,
+        };
+        try {
+            const response = await fetch('/api/reclamations', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(newReclamation)
+            });
+            if (!response.ok) throw new Error('Failed to create reclamation.');
+            alert('Réclamation créée avec succès!');
+            reclamationForm.reset();
+            loadPage('reclamation-list');
+        } catch (error) {
+            alert('Error: ' + error.message);
+        }
+    }
+
+    async function saveReclamationChanges() {
+        const id = document.getElementById('edit-id').value;
+        const updatedData = {
+            titre: document.getElementById('edit-titre').value,
+            nom: document.getElementById('edit-nom').value,
+            adresse: document.getElementById('edit-adresse').value,
+            article: document.getElementById('edit-article').value,
+            statut: document.getElementById('edit-statut').value,
+            probleme: document.getElementById('edit-probleme').value,
+        };
+        try {
+            const response = await fetch(`/api/reclamations/${id}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(updatedData)
+            });
+            if (!response.ok) throw new Error('Failed to update.');
+            await fetchAllReclamations();
+            closeEditModal();
+            alert('Réclamation mise à jour avec succès!');
+        } catch (error) {
+            alert('Error: ' + error.message);
+        }
+    }
+
+    async function confirmDelete() {
+        if (!reclamationToDelete) return;
+        try {
+            const response = await fetch(`/api/reclamations/${reclamationToDelete}`, { method: 'DELETE' });
+            if (!response.ok) throw new Error('Failed to delete.');
+            await fetchAllReclamations();
+            closeDeleteModal();
+            alert('Réclamation supprimée avec succès!');
+        } catch(error) {
+            alert('Error: ' + error.message);
+        }
+    }
+
+    // --- DYNAMIC UI & CHARTING FUNCTIONS ---
+    function updateDynamicData() {
+        updateDashboardStats();
+        renderRecentReclamationsTable();
+        updateDetailedStats();
+    }
+    
+    function updateDashboardStats() {
+        const total = allReclamations.length;
+        const resolu = allReclamations.filter(r => r.statut === 'Résolu').length;
+        const enCours = allReclamations.filter(r => r.statut === 'En cours').length;
+        const nonResolu = allReclamations.filter(r => r.statut === 'Non résolu').length;
+        document.getElementById('stat-total').innerText = total;
+        document.getElementById('stat-resolu').innerText = resolu;
+        document.getElementById('stat-en-cours').innerText = enCours;
+        document.getElementById('stat-non-resolu').innerText = nonResolu;
+    }
+
+    function renderRecentReclamationsTable() {
+        if (!recentReclamationsTbody) return;
+        const recent = allReclamations.slice(0, 5);
+        recentReclamationsTbody.innerHTML = '';
+        if (recent.length === 0) {
+            recentReclamationsTbody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-gray-500">Aucune réclamation récente.</td></tr>`;
+            return;
+        }
+        recent.forEach(reclamation => {
+            const row = document.createElement('tr');
+            const statusClass = { 'Résolu': 'status-resolu', 'En cours': 'status-en-cours', 'Non résolu': 'status-non-resolu'}[reclamation.statut] || '';
+            const formattedDate = new Date(reclamation.created_at).toLocaleDateString('fr-FR');
+            row.innerHTML = `
+                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">#RC-${reclamation.id_reclamation}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${reclamation.titre_de_reclamation}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${reclamation.nom_du_client}</td>
+                <td class="px-6 py-4 whitespace-nowrap"><span class="status-badge ${statusClass}">${reclamation.statut}</span></td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${formattedDate}</td>
+            `;
+            recentReclamationsTbody.appendChild(row);
+        });
+    }
+
+    function updateDetailedStats() {
+        try {
+            const totalCount = allReclamations.length;
+            const avgResEl = document.getElementById('stat-avg-resolution');
+            const thisMonthEl = document.getElementById('stat-this-month');
+            const satisfactionEl = document.getElementById('stat-satisfaction');
+
+            if (totalCount === 0) {
+                if(avgResEl) avgResEl.innerHTML = `0 <span class="text-sm font-normal">jours</span>`;
+                if(thisMonthEl) thisMonthEl.innerText = '0';
+                if(satisfactionEl) satisfactionEl.innerHTML = `100<span class="text-sm font-normal">%</span>`;
+                return;
+            }
+
+            const now = new Date();
+            const currentMonth = now.getMonth();
+            const currentYear = now.getFullYear();
+            const thisMonthCount = allReclamations.filter(r => {
+                if (!r.created_at) return false;
+                const date = new Date(r.created_at);
+                return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
+            }).length;
+            if(thisMonthEl) thisMonthEl.innerText = thisMonthCount;
+
+            const resolvedCount = allReclamations.filter(r => r.statut === 'Résolu').length;
+            const satisfactionRate = Math.round((resolvedCount / totalCount) * 100);
+            if(satisfactionEl) satisfactionEl.innerHTML = `${satisfactionRate}<span class="text-sm font-normal">%</span>`;
+
+            const resolvedReclamations = allReclamations.filter(r => r.statut === 'Résolu' && r.created_at && r.updated_at);
+            if (resolvedReclamations.length === 0) {
+                if(avgResEl) avgResEl.innerHTML = `N/A`;
+            } else {
+                const totalResolutionTime = resolvedReclamations.reduce((sum, r) => {
+                    const createdDate = new Date(r.created_at).getTime();
+                    const updatedDate = new Date(r.updated_at).getTime();
+                    if (isNaN(createdDate) || isNaN(updatedDate) || updatedDate < createdDate) return sum; 
+                    return sum + (updatedDate - createdDate);
+                }, 0);
+                if (totalResolutionTime === 0) {
+                     if(avgResEl) avgResEl.innerHTML = `N/A`;
+                } else {
+                    const avgTimeInMs = totalResolutionTime / resolvedReclamations.length;
+                    const avgTimeInDays = (avgTimeInMs / (1000 * 60 * 60 * 24)).toFixed(1);
+                    if(avgResEl) avgResEl.innerHTML = `${avgTimeInDays} <span class="text-sm font-normal">jours</span>`;
+                }
+            }
+        } catch (error) {
+            console.error("Error in updateDetailedStats:", error);
+        }
+    }
+
+    function updateStatsPage() {
+        const resolu = allReclamations.filter(r => r.statut === 'Résolu').length;
+        const enCours = allReclamations.filter(r => r.statut === 'En cours').length;
+        const nonResolu = allReclamations.filter(r => r.statut === 'Non résolu').length;
+        
+        const monthNames = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Aoû", "Sep", "Oct", "Nov", "Déc"];
+        const monthlyCounts = Array(12).fill(0);
+        allReclamations.forEach(r => {
+            if (!r.created_at) return;
+            const month = new Date(r.created_at).getMonth();
+            monthlyCounts[month]++;
+        });
+
+        const pieCtx = document.getElementById('statusPieChart');
+        if (pieCtx) {
+            if (statusPieChart) statusPieChart.destroy();
+            statusPieChart = new Chart(pieCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Résolu', 'En Cours', 'Non Résolu'],
+                    datasets: [{ data: [resolu, enCours, nonResolu], backgroundColor: ['#10B981', '#F59E0B', '#EF4444'] }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+        
+        const barCtx = document.getElementById('monthlyBarChart');
+        if (barCtx) {
+            if (monthlyBarChart) monthlyBarChart.destroy();
+            monthlyBarChart = new Chart(barCtx, {
+                type: 'bar',
+                data: {
+                    labels: monthNames,
+                    datasets: [{ label: 'Nombre de Réclamations', data: monthlyCounts, backgroundColor: '#3B82F6' }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+            });
+        }
+    }
+
+    // --- CORE UI & HELPER FUNCTIONS ---
+
+    async function showApp() {
+        loginPage.classList.add('hidden');
+        appContainer.classList.remove('hidden');
+        document.getElementById('user-initials').textContent = currentUser.initials;
+        document.getElementById('username-display').textContent = currentUser.fullName;
+        document.getElementById('sidebar-username').textContent = currentUser.fullName;
+        
+        await fetchAllReclamations();
+        loadPage('dashboard');
+    }
+
+    async function loadPage(page) {
+        document.querySelectorAll('#main-content > div').forEach(div => {
+            div.classList.add('hidden');
+        });
+        sidebarItems.forEach(item => {
+            const navId = `${page}-nav`;
+            item.classList.toggle('active', item.id === navId);
+        });
+        
+        if (page === 'reclamation-list') {
+            await fetchAllReclamations();
+            renderReclamationsTable();
+        } else if (page === 'stats') {
+            updateStatsPage();
+        }
+        
+        const pageElement = document.getElementById(`${page}-page`);
+        if (pageElement) {
+            pageElement.classList.remove('hidden');
+        }
+        
+        mobileMenu.classList.add('hidden');
+    }
+
+    function renderReclamationsTable() {
+        if (!reclamationTableBody) return;
+        const searchTerm = (searchInput.value || '').toLowerCase();
+        const statusFilter = filterStatus.value;
+        
+        const filtered = allReclamations.filter(reclamation => {
+            const matchesSearch = 
+                (String(reclamation.id_reclamation) || '').toLowerCase().includes(searchTerm) ||
+                (reclamation.titre_de_reclamation || '').toLowerCase().includes(searchTerm) ||
+                (reclamation.nom_du_client || '').toLowerCase().includes(searchTerm) ||
+                (reclamation.article || '').toLowerCase().includes(searchTerm);
+            const matchesStatus = statusFilter === 'all' || reclamation.statut === statusFilter;
+            return matchesSearch && matchesStatus;
+        });
+        
+        reclamationTableBody.innerHTML = '';
+        if (filtered.length === 0) {
+             reclamationTableBody.innerHTML = `<tr><td colspan="7" class="text-center py-4">Aucune réclamation trouvée.</td></tr>`;
+             return;
+        }
+
+        filtered.forEach(reclamation => {
+            const row = document.createElement('tr');
+            const statusClass = { 'Résolu': 'status-resolu', 'En cours': 'status-en-cours', 'Non résolu': 'status-non-resolu'}[reclamation.statut] || '';
+            const formattedDate = new Date(reclamation.created_at).toLocaleDateString('fr-FR');
+            
+            row.innerHTML = `
+                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">#RC-${reclamation.id_reclamation}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${reclamation.titre_de_reclamation}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${reclamation.nom_du_client}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${reclamation.article || 'N/A'}</td>
+                <td class="px-6 py-4 whitespace-nowrap"><span class="status-badge ${statusClass}">${reclamation.statut}</span></td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${formattedDate}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                    <button class="text-primary hover:text-blue-900 mr-3 edit-btn" data-id="${reclamation.id_reclamation}"><i class="fas fa-edit"></i></button>
+                    <button class="text-red-600 hover:text-red-900 delete-btn" data-id="${reclamation.id_reclamation}"><i class="fas fa-trash"></i></button>
+                </td>
+            `;
+            reclamationTableBody.appendChild(row);
+        });
+        
+        document.querySelectorAll('.edit-btn').forEach(btn => btn.addEventListener('click', () => openEditModal(btn.dataset.id)));
+        document.querySelectorAll('.delete-btn').forEach(btn => btn.addEventListener('click', () => openDeleteModal(btn.dataset.id)));
+    }
+    
+    function openEditModal(id) {
+        const reclamation = allReclamations.find(r => r.id_reclamation == id);
+        if (!reclamation) return;
+        
+        document.getElementById('edit-id').value = reclamation.id_reclamation;
+        document.getElementById('edit-titre').value = reclamation.titre_de_reclamation;
+        document.getElementById('edit-nom').value = reclamation.nom_du_client;
+        document.getElementById('edit-adresse').value = reclamation.adresse_du_client;
+        document.getElementById('edit-article').value = reclamation.article;
+        document.getElementById('edit-statut').value = reclamation.statut;
+        document.getElementById('edit-probleme').value = reclamation.probleme;
+        
+        editModal.classList.remove('hidden');
+    }
+
+    function logout() {
+        currentUser = null;
+        allReclamations = [];
+        appContainer.classList.add('hidden');
+        loginPage.classList.remove('hidden');
+        document.getElementById('username').value = '';
+        document.getElementById('password').value = '';
+        loginError.classList.add('hidden');
+    }
+
+    function showLoginError(message) { errorMessage.textContent = message; loginError.classList.remove('hidden'); }
+    function toggleUserMenu() { userMenu.classList.toggle('hidden'); }
+    function toggleMobileMenu() { mobileMenu.classList.toggle('hidden'); }
+    function closeEditModal() { editModal.classList.add('hidden'); }
+    function openDeleteModal(id) { reclamationToDelete = id; deleteModal.classList.remove('hidden'); }
+    function closeDeleteModal() { deleteModal.classList.add('hidden'); reclamationToDelete = null; }
+
+</script>
+</body>
+</html
